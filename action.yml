@@ -1,0 +1,28 @@
+name: SecureShell setup
+description: Install SSH private key and known hosts
+
+inputs:
+  private-keys:
+    description: SSH private keys, separated by newlines
+
+  known-hosts:
+    description: SSH public keys of known hosts, separated by newlines
+
+runs:
+  using: composite
+  steps:
+    - name: Launch SSH agent
+      shell: bash
+      run: |
+        ssh-agent -s | grep -E -o '^(SSH_AUTH_SOCK|SSH_AGENT_PID)=[^;]+' >>"${GITHUB_ENV}"
+
+    - name: Cache private keys in SSH agent
+      shell: bash
+      run: |
+        ssh-add - <<<'${{ inputs.private-keys }}'
+
+    - name: Store public keys of known hosts
+      shell: bash
+      run: |
+        mkdir -p ~/.ssh
+        cat >>~/.ssh/known_hosts <<<'${{ inputs.known-hosts }}'
